@@ -10,6 +10,7 @@ ESP32-S3 + два MCP2515: **InterCAN** (батарея) і **NPB** (заряд�
 | [hardware.md](hardware.md) | Шини, піни, кварц |
 | [intercan.md](intercan.md) | Шпаргалка ID, wake, packs, комірки |
 | [mqtt-dashboard.md](mqtt-dashboard.md) | Топіки, secrets, сервіс UI |
+| [steampunk-stattya.md](steampunk-stattya.md) | Стимпанк-нарис про проєкт |
 
 Англійською: [../en/](../en/)  
 Схема: [../ref/wiring.svg](../ref/wiring.svg)  

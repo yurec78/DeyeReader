@@ -41,4 +41,5 @@ SPI: SCK 12, MISO 13, MOSI 11. Кварц MCP: **8 MHz**. CS8 → HIGH. Терм
 3. `pio run -t upload -e esp32-s3-devkitc-1 --upload-port COM8`
 4. Mosquitto + [`dashboard/`](dashboard/) → http://192.168.1.80:8788
 
-Додатково: [docs/uk/intercan.md](docs/uk/intercan.md), [docs/uk/mqtt-dashboard.md](docs/uk/mqtt-dashboard.md).
+Додатково: [docs/uk/intercan.md](docs/uk/intercan.md), [docs/uk/mqtt-dashboard.md](docs/uk/mqtt-dashboard.md).  
+Стимпанк-нарис: [docs/uk/steampunk-stattya.md](docs/uk/steampunk-stattya.md).
