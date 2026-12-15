@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" role="img" aria-label="DeyeReader wiring diagram">
+  <style>
+    .box { fill:#f7fafc; stroke:#1a365d; stroke-width:2; }
+    .box2 { fill:#edf2f7; stroke:#2c5282; stroke-width:2; }
+    .can { fill:#fffff0; stroke:#975a16; stroke-width:2; }
+    .title { font:700 16px Segoe UI,Arial,sans-serif; fill:#1a202c; }
+    .lbl { font:12px Segoe UI,Arial,sans-serif; fill:#2d3748; }
+    .small { font:11px Consolas,monospace; fill:#1a202c; }
+    .hint { font:11px Segoe UI,Arial,sans-serif; fill:#4a5568; }
+    .wire { fill:none; stroke:#2b6cb0; stroke-width:2; }
+    .wireCan { fill:none; stroke:#c05621; stroke-width:2.5; }
+    .wireGnd { fill:none; stroke:#718096; stroke-width:1.5; stroke-dasharray:4 3; }
+  </style>
+
+  <text x="20" y="28" class="title">DeyeReader — wiring (ESP32-S3 + 2× MCP2515 @ 8 MHz)</text>
+  <text x="20" y="48" class="hint">SPI shared · separate CS · InterCAN 250k + NPB 250k · install doc v1.0.0 (2026-12-15)</text>
+
+  <!-- ESP32 -->
+  <rect x="40" y="80" width="200" height="360" rx="8" class="box"/>
+  <text x="70" y="108" class="title">ESP32-S3 N16R8</text>
+  <text x="55" y="140" class="small">GPIO12  SCK</text>
+  <text x="55" y="165" class="small">GPIO13  MISO</text>
+  <text x="55" y="190" class="small">GPIO11  MOSI</text>
+  <text x="55" y="225" class="small">GPIO10  CS1 (InterCAN)</text>
+  <text x="55" y="250" class="small">GPIO9   CS2 (NPB)</text>
+  <text x="55" y="275" class="small">GPIO8   unused → HIGH</text>
+  <text x="55" y="310" class="small">3V3 / GND</text>
+  <text x="55" y="350" class="small">USB UART → COM8</text>
+  <text x="55" y="375" class="hint">CDC_ON_BOOT=0</text>
+  <text x="55" y="410" class="hint">Wi‑Fi → MQTT broker</text>
+
+  <!-- MCP1 -->
+  <rect x="360" y="90" width="200" height="160" rx="8" class="box2"/>
+  <text x="390" y="118" class="title">MCP2515 #1</text>
+  <text x="375" y="145" class="small">CS ← GPIO10</text>
+  <text x="375" y="168" class="small">SPI ← 11/12/13</text>
+  <text x="375" y="191" class="small">XTAL 8 MHz</text>
+  <text x="375" y="220" class="small">CAN → InterCAN 250k</text>
+
+  <!-- MCP2 -->
+  <rect x="360" y="290" width="200" height="140" rx="8" class="box2"/>
+  <text x="390" y="318" class="title">MCP2515 #2</text>
+  <text x="375" y="345" class="small">CS ← GPIO9</text>
+  <text x="375" y="368" class="small">SPI ← 11/12/13</text>
+  <text x="375" y="391" class="small">XTAL 8 MHz</text>
+  <text x="375" y="414" class="small">CAN → NPB 250k</text>
+
+  <!-- Battery / InterCAN -->
+  <rect x="680" y="90" width="210" height="160" rx="8" class="can"/>
+  <text x="710" y="118" class="title">Deye battery</text>
+  <text x="695" y="145" class="lbl">InterCAN RJ45 IN/OUT</text>
+  <text x="695" y="170" class="small">pin 1 = CANH</text>
+  <text x="695" y="193" class="small">pin 2 = CANL</text>
+  <text x="695" y="220" class="hint">120 Ω at bus end</text>
+
+  <!-- NPB -->
+  <rect x="680" y="290" width="210" height="140" rx="8" class="can"/>
+  <text x="705" y="318" class="title">NPB-1200-48</text>
+  <text x="695" y="345" class="lbl">CN71 CAN</text>
+  <text x="695" y="370" class="small">CANH / CANL</text>
+  <text x="695" y="400" class="hint">separate bus · 120 Ω</text>
+
+  <!-- SPI bus lines -->
+  <path class="wire" d="M240 136 H360"/>
+  <path class="wire" d="M240 161 H360"/>
+  <path class="wire" d="M240 186 H360"/>
+  <path class="wire" d="M300 186 V336 H360"/>
+  <text x="250" y="128" class="hint">SCK</text>
+  <text x="250" y="153" class="hint">MISO</text>
+  <text x="250" y="178" class="hint">MOSI</text>
+
+  <!-- CS lines -->
+  <path class="wire" d="M240 221 H360" stroke="#276749"/>
+  <path class="wire" d="M240 246 H300 V341 H360" stroke="#805ad5"/>
+  <text x="250" y="213" class="hint">CS10</text>
+  <text x="250" y="268" class="hint">CS9</text>
+
+  <!-- CAN lines -->
+  <path class="wireCan" d="M560 200 H680"/>
+  <path class="wireCan" d="M560 380 H680"/>
+  <text x="585" y="190" class="hint">CANH/L</text>
+  <text x="585" y="370" class="hint">CANH/L</text>
+
+  <!-- power note -->
+  <path class="wireGnd" d="M140 310 H360"/>
+  <text x="200" y="302" class="hint">3V3 + GND → both MCP</text>
+</svg>

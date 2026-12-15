@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Deye · Battery Control and Monitoring System</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/static/favicon.png" type="image/png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png" sizes="180x180" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0f1412;
+      --bg1: #1a2420;
+      --ink: #e8efe9;
+      --muted: #8a9a90;
+      --line: #2a3830;
+      --ok: #3dba7a;
+      --warn: #d4a017;
+      --bad: #e85d5d;
+      --cell-empty: #24302a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1e3a2c 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #243028 0%, transparent 50%),
+        var(--bg0);
+    }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1.75rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+    .brand img.logo {
+      display: block;
+      height: 2.85rem;
+      width: auto;
+      flex-shrink: 0;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    button.refresh,
+    a.nav-btn {
+      font-family: "DM Sans", system-ui, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.4rem 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1.2;
+    }
+    button.refresh:hover,
+    a.nav-btn:hover { border-color: var(--ok); color: var(--ok); }
+    button.refresh:active,
+    a.nav-btn:active { transform: translateY(1px); }
+    button.refresh:disabled { opacity: 0.5; cursor: wait; }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 2.8vw, 1.55rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .status {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .status .dot {
+      display: inline-block;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+      background: var(--bad);
+      vertical-align: middle;
+    }
+    .status.online .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .layout { display: grid; gap: 1.25rem; }
+    .packs { display: grid; gap: 1.25rem; }
+    @media (min-width: 900px) {
+      .packs { grid-template-columns: 1fr 1fr; }
+    }
+    section.pack {
+      background: linear-gradient(160deg, var(--bg1), #141c18);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 1.1rem 1.15rem 1.2rem;
+    }
+    section.pack.absent { opacity: 0.45; }
+    .pack h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .pack h2 .model {
+      text-transform: none;
+      letter-spacing: 0.02em;
+      font-weight: 500;
+      opacity: 0.9;
+    }
+    .chg-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .chg-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.1rem 2rem;
+      align-items: baseline;
+    }
+    .chg-big {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .chg-big span { font-size: 1.05rem; font-weight: 500; color: var(--muted); }
+    .chg-mode {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.28rem 0.55rem;
+      color: var(--muted);
+      align-self: center;
+    }
+    .chg-mode.cc { color: var(--ok); border-color: rgba(61,186,122,0.55); }
+    .chg-mode.cv, .chg-mode.fv { color: var(--warn); border-color: rgba(212,160,23,0.55); }
+    .chg-mode.off, .chg-mode.bad { color: var(--bad); border-color: rgba(232,93,93,0.55); }
+    .chg-btns { display: flex; gap: 0.45rem; }
+    button.chg-btn {
+      font-family: "DM Sans", system-ui, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 3px;
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+    button.chg-btn.on { border-color: rgba(61,186,122,0.7); color: var(--ok); }
+    button.chg-btn.off { border-color: rgba(232,93,93,0.7); color: var(--bad); }
+    button.chg-btn.on.active { background: rgba(61,186,122,0.16); }
+    button.chg-btn.off.active { background: rgba(232,93,93,0.14); }
+    button.chg-btn:hover { filter: brightness(1.15); }
+    button.chg-btn:disabled { opacity: 0.5; cursor: wait; }
+    .curve-box {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line);
+    }
+    .curve-box .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.55rem;
+    }
+    .curve-fields {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-bottom: 0.65rem;
+    }
+    @media (max-width: 700px) {
+      .curve-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .curve-fields label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .curve-fields input {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: #121a16;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.4rem 0.5rem;
+      width: 100%;
+    }
+    .curve-fields input:focus {
+      outline: none;
+      border-color: var(--ok);
+    }
+    .curve-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .curve-hint {
+      margin-top: 0.55rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .guard-box {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line);
+    }
+    .guard-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 1rem;
+      margin-bottom: 0.45rem;
+      font-size: 0.9rem;
+    }
+    .guard-row label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      user-select: none;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+    .guard-row input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--ok);
+    }
+    .guard-row input[type="number"],
+    .guard-row input[type="time"] {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      color: var(--ink);
+      background: #121a16;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.25rem 0.4rem;
+      width: 5.5rem;
+    }
+    .guard-row input[type="time"] { width: 7rem; }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.15rem;
+    }
+    button.lang-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      padding: 0.2rem;
+      border-radius: 2px;
+      line-height: 0;
+      opacity: 0.42;
+      filter: grayscale(0.55) brightness(0.9);
+    }
+    button.lang-btn svg {
+      display: block;
+      width: 1.55rem;
+      height: 1.05rem;
+      border-radius: 1px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.35);
+    }
+    button.lang-btn:hover { opacity: 0.9; filter: grayscale(0.15); }
+    button.lang-btn.active {
+      opacity: 1;
+      filter: none;
+      background: rgba(61,186,122,0.14);
+      border-color: rgba(61,186,122,0.45);
+    }
+    .guard-row select {
+      font-family: "DM Sans", system-ui, sans-serif;
+      font-size: 0.85rem;
+      color: var(--ink);
+      background: #121a16;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.25rem 0.4rem;
+      max-width: 16rem;
+    }
+    .soc {
+      font-size: 2.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-bottom: 0.85rem;
+    }
+    .soc span { font-size: 1.1rem; font-weight: 500; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem 1rem;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+    .grid .k { color: var(--muted); }
+    .grid .v { font-family: "JetBrains Mono", monospace; font-weight: 500; }
+    .grid .span2 { grid-column: 1 / -1; }
+    .mos-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+    .mos-ico {
+      position: relative;
+      width: 2.05rem;
+      height: 2.05rem;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+      background: #121a16;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+    }
+    .mos-ico svg {
+      width: 1.15rem;
+      height: 1.15rem;
+      display: block;
+    }
+    .mos-ico.on {
+      color: var(--ok);
+      border-color: rgba(61, 186, 122, 0.55);
+      background: rgba(61, 186, 122, 0.12);
+      box-shadow: 0 0 0 1px rgba(61, 186, 122, 0.12);
+    }
+    .mos-ico.off { opacity: 0.55; }
+    .cells-wrap {
+      border-top: 1px solid var(--line);
+      padding-top: 0.85rem;
+    }
+    .cells-wrap .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.55rem;
+    }
+    .cells-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+    @media (max-width: 560px) {
+      .cells-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .cell {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--cell-empty);
+      overflow: hidden;
+      min-height: 4.2rem;
+    }
+    .cell.hi { outline: 1px solid var(--warn); outline-offset: -1px; }
+    .cell.lo { outline: 1px solid #5b8def; outline-offset: -1px; }
+    .cell.bal::after {
+      content: "bal";
+      position: absolute;
+      top: 5px;
+      right: 3px;
+      z-index: 3;
+      font-size: 0.5rem;
+      font-family: "JetBrains Mono", monospace;
+      color: #7fd4ff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+    }
+    .cell-fill {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, #4fd68a, #2a9a5c);
+      transition: height 0.4s ease;
+    }
+    .cell-fill.warn { background: linear-gradient(180deg, #e0b84a, #b8860b); }
+    .cell-fill.bad { background: linear-gradient(180deg, #f08080, #c43c3c); }
+    .cell-cap {
+      position: absolute;
+      top: 2px;
+      left: 25%;
+      right: 25%;
+      height: 3px;
+      background: var(--line);
+      border-radius: 1px;
+      z-index: 2;
+    }
+    .cell-info {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.35rem 0.15rem 0.2rem;
+      font-family: "JetBrains Mono", monospace;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+      pointer-events: none;
+    }
+    .cell-info .id {
+      font-size: 0.62rem;
+      color: rgba(232,239,233,0.85);
+      font-weight: 500;
+    }
+    .cell-info .v {
+      font-size: 0.68rem;
+      font-weight: 600;
+      margin-top: 0.1rem;
+    }
+    .cell-info .pct {
+      font-size: 0.58rem;
+      color: rgba(232,239,233,0.75);
+      margin-top: 0.05rem;
+    }
+    .cells-wrap.stale .cell { opacity: 0.38; }
+    .stale-note {
+      margin: 0 0 0.55rem;
+      font-size: 0.8rem;
+      color: var(--warn);
+    }
+    .meta { margin-top: 0.65rem; font-size: 0.8rem; color: var(--muted); }
+    .empty {
+      color: var(--muted);
+      padding: 2rem 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <img class="logo" src="/static/deye-logo-blue.png" width="573" height="325" alt="Deye" />
+        <h1>Battery Control and Monitoring System</h1>
+      </div>
+      <div class="header-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="langUk" data-lang="uk" title="Українська" aria-label="Українська">
+            <svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="36" height="12" y="0" fill="#0057B7"/>
+              <rect width="36" height="12" y="12" fill="#FFD700"/>
+            </svg>
+          </button>
+          <button type="button" class="lang-btn" id="langEn" data-lang="en" title="English (UK)" aria-label="English">
+            <svg viewBox="0 0 60 30" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="60" height="30" fill="#012169"/>
+              <path d="M0 0 L60 30 M60 0 L0 30" stroke="#fff" stroke-width="6"/>
+              <path d="M0 0 L60 30 M60 0 L0 30" stroke="#C8102E" stroke-width="2"/>
+              <path d="M30 0 V30 M0 15 H60" stroke="#fff" stroke-width="10"/>
+              <path d="M30 0 V30 M0 15 H60" stroke="#C8102E" stroke-width="6"/>
+            </svg>
+          </button>
+        </div>
+        <div id="link" class="status"><span class="dot"></span>…</div>
+        <button type="button" class="refresh" id="btnRefresh" title="Refresh">Refresh</button>
+        <a class="nav-btn" href="http://192.168.1.80:8787/" id="navDash" title="server44">← Dashboard</a>
+      </div>
+    </header>
+    <div id="root" class="empty"></div>
+  </main>
+  <script>
+    const root = document.getElementById("root");
+    const link = document.getElementById("link");
+    const V_MIN = 3.00;
+    const V_MAX = 3.45;
+    const LFP_CURVE = { cc: 18, cv: 56, fv: 54.4, tc: 1.8 };
+    const TIMEZONES = [
+      "Europe/Kyiv", "Europe/Warsaw", "Europe/Berlin", "Europe/London",
+      "Europe/Paris", "Europe/Bucharest", "Europe/Athens", "UTC",
+      "America/New_York", "America/Chicago", "America/Los_Angeles",
+      "Asia/Dubai", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney",
+    ];
+    const I18N = {
+      uk: {
+        waitingMqtt: "чекаємо MQTT…",
+        refresh: "Оновити",
+        refreshTitle: "Оновити зараз",
+        navTitle: "Повернутися на server44",
+        noData: "Немає даних. Перевірте ESP → Mosquitto.",
+        online: "online",
+        offline: "offline / stale",
+        ago: " с тому",
+        charger: "Зарядник",
+        noCan: "немає даних з CAN",
+        apply: "Застосувати",
+        curveLabel: "Крива заряду (запис = короткий OFF)",
+        curveHint: "2-stage (стоп після CV, без float): DIP <b>SW1 = ON</b> на панелі NPB. CAN це не перемикає. Для LFP тримай CV ≤ 56.8 V.",
+        automation: "Автоматика",
+        socStop: "Стоп по SOC",
+        at: "при",
+        bmsGuard: "Авто-стоп BMS",
+        cellMax: "cell max ≥",
+        faultHint: "V · fault / OP_OFF",
+        schedule: "Розклад (ніч)",
+        timezone: "Часовий пояс",
+        saveAuto: "Зберегти автоматику",
+        autoHint: "SOC/BMS — на ESP. Розклад — на сервері, шле MQTT on/off.",
+        energy: "Енергія сесія / доба",
+        activeCurve: "Активна крива",
+        packAbsent: "немає даних",
+        cellsUnavailable: "комірки недоступні",
+        cellsStale: "кадри комірок не оновлюються · BMS max/min",
+        cellsLabel: "Комірки · fill vs",
+        uFromCells: "U з суми комірок",
+        mirroredNote: "SOC/режим з master BMS (slave шле лише cells)",
+        sseReconnect: "SSE reconnect…",
+        cmdFail: "помилка команди",
+        refreshFail: "помилка оновлення",
+        socRange: "SOC ліміт: 50–100%",
+        settingsFail: "помилка збереження",
+        mosChg: "Charge MOS — ключ заряду",
+        mosDis: "Discharge MOS — ключ розряду",
+        mosPre: "Precharge MOS — передзаряд",
+        mosHeat: "Heat MOS — підігрів батареї",
+        mosPar: "Parallel finish — паралель зібрана",
+      },
+      en: {
+        waitingMqtt: "waiting for MQTT…",
+        refresh: "Refresh",
+        refreshTitle: "Refresh now",
+        navTitle: "Back to server44",
+        noData: "No data. Check ESP → Mosquitto.",
+        online: "online",
+        offline: "offline / stale",
+        ago: "s ago",
+        charger: "Charger",
+        noCan: "no CAN data",
+        apply: "Apply",
+        curveLabel: "Charge curve (write = brief OFF)",
+        curveHint: "2-stage (stop after CV, no float): DIP <b>SW1 = ON</b> on NPB panel. CAN cannot switch this. For LFP keep CV ≤ 56.8 V.",
+        automation: "Automation",
+        socStop: "Stop by SOC",
+        at: "at",
+        bmsGuard: "BMS auto-stop",
+        cellMax: "cell max ≥",
+        faultHint: "V · fault / OP_OFF",
+        schedule: "Schedule (night)",
+        timezone: "Timezone",
+        saveAuto: "Save automation",
+        autoHint: "SOC/BMS on ESP. Schedule on server → MQTT on/off.",
+        energy: "Energy session / day",
+        activeCurve: "Active curve",
+        packAbsent: "no data",
+        cellsUnavailable: "cells unavailable",
+        cellsStale: "cell frames stale · BMS max/min",
+        cellsLabel: "Cells · fill vs",
+        uFromCells: "U from cell sum",
+        mirroredNote: "SOC/mode from master BMS (slave sends cells only)",
+        sseReconnect: "SSE reconnect…",
+        cmdFail: "charger cmd fail",
+        refreshFail: "refresh fail",
+        socRange: "SOC limit: 50–100%",
+        settingsFail: "settings save fail",
+        mosChg: "Charge MOS",
+        mosDis: "Discharge MOS",
+        mosPre: "Precharge MOS",
+        mosHeat: "Heat MOS",
+        mosPar: "Parallel finish",
+      },
+    };
+    let lang = localStorage.getItem("deye_lang") === "en" ? "en" : "uk";
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || (I18N.uk[key] || key);
+    }
+    function applyChrome() {
+      document.documentElement.lang = lang === "en" ? "en" : "uk";
+      const btnR = document.getElementById("btnRefresh");
+      if (btnR) { btnR.textContent = t("refresh"); btnR.title = t("refreshTitle"); }
+      const nav = document.getElementById("navDash");
+      if (nav) nav.title = t("navTitle");
+      document.getElementById("langUk")?.classList.toggle("active", lang === "uk");
+      document.getElementById("langEn")?.classList.toggle("active", lang === "en");
+      if (!root.querySelector(".pack") && root.classList.contains("empty")) {
+        root.textContent = t("noData");
+      }
+      if (!link.className.includes("online") && link.textContent.includes("…")) {
+        link.innerHTML = `<span class="dot"></span>${t("waitingMqtt")}`;
+      }
+    }
+    function setLang(next) {
+      lang = next === "en" ? "en" : "uk";
+      localStorage.setItem("deye_lang", lang);
+      applyChrome();
+      if (window.__lastSnap) render(window.__lastSnap);
+    }
+    let curveDraft = { ...LFP_CURVE };
+    let curveDirty = false;
+    let settingsDraft = {
+      soc_stop: false,
+      soc_limit: 92,
+      bms_guard: false,
+      cell_max: 3.55,
+      schedule: false,
+      sched_on: "23:00",
+      sched_off: "07:00",
+      timezone: "Europe/Kyiv",
+    };
+    let settingsDirty = false;
+
+    function syncSettingsDraft(snap) {
+      if (settingsDirty) return;
+      // лише settings з сервера — не guards з ESP (там міг лишатись дефолт 92)
+      const s = snap && snap.settings;
+      if (!s) return;
+      if (s.soc_stop != null) settingsDraft.soc_stop = !!s.soc_stop;
+      if (s.soc_limit != null) settingsDraft.soc_limit = Number(s.soc_limit);
+      if (s.bms_guard != null) settingsDraft.bms_guard = !!s.bms_guard;
+      if (s.cell_max != null) settingsDraft.cell_max = Number(s.cell_max);
+      if (s.schedule != null) settingsDraft.schedule = !!s.schedule;
+      if (s.sched_on) settingsDraft.sched_on = String(s.sched_on);
+      if (s.sched_off) settingsDraft.sched_off = String(s.sched_off);
+      if (s.timezone) settingsDraft.timezone = String(s.timezone);
+    }
+
+    function tzOptionsHtml(selected) {
+      const cur = selected || "Europe/Kyiv";
+      return TIMEZONES.map((z) =>
+        `<option value="${z}"${z === cur ? " selected" : ""}>${z}</option>`
+      ).join("");
+    }
+
+    function fmt(n, d = 1) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      return Number(n).toFixed(d);
+    }
+
+    function cellFillPct(v) {
+      const p = ((v - V_MIN) / (V_MAX - V_MIN)) * 100;
+      return Math.max(0, Math.min(100, p));
+    }
+
+    function fillClass(v) {
+      if (v < 3.05 || v > 3.50) return "bad";
+      if (v < 3.15 || v > 3.40) return "warn";
+      return "";
+    }
+
+    function cellList(cells) {
+      if (!Array.isArray(cells)) return [];
+      return cells
+        .map((c) => (c === null || c === undefined ? NaN : Number(c)))
+        .filter((v) => !Number.isNaN(v));
+    }
+
+    function packDerived(p) {
+      const vals = cellList(p.cells);
+      const sum = vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+      const cMax = p.cell_max ?? p.cell_hi ?? (vals.length ? Math.max(...vals) : null);
+      const cMin = p.cell_min ?? p.cell_lo ?? (vals.length ? Math.min(...vals) : null);
+      return {
+        voltage: p.voltage ?? (sum != null ? Math.round(sum * 10) / 10 : null),
+        voltageEst: p.voltage == null && sum != null,
+        cellMax: cMax,
+        cellMin: cMin,
+        imbMv: cMax != null && cMin != null ? (cMax - cMin) * 1000 : null,
+      };
+    }
+
+    function cellsHtml(cells, cellMax, cellMin, balBits, stale) {
+      if (!Array.isArray(cells) || !cells.length) {
+        return `<div class="meta">${t("cellsUnavailable")}</div>`;
+      }
+      const bal = Number(balBits) || 0;
+      const items = cells.map((raw, i) => {
+        if (raw === null || raw === undefined || Number.isNaN(Number(raw))) return "";
+        const v = Number(raw);
+        const pct = cellFillPct(v);
+        const fc = fillClass(v);
+        let mark = "";
+        if (cellMax != null && Math.abs(v - cellMax) < 0.0005) mark += " hi";
+        if (cellMin != null && Math.abs(v - cellMin) < 0.0005) mark += " lo";
+        if (bal & (1 << i)) mark += " bal";
+        const id = String(i + 1).padStart(2, "0");
+        return `<div class="cell${mark}" title="C${id}: ${v.toFixed(3)} V${(bal & (1 << i)) ? " · balancing" : ""}">
+          <div class="cell-cap"></div>
+          <div class="cell-fill ${fc}" style="height:${pct.toFixed(1)}%"></div>
+          <div class="cell-info">
+            <div class="id">C${id}</div>
+            <div class="v">${v.toFixed(3)}</div>
+            <div class="pct">${pct.toFixed(0)}%</div>
+          </div>
+        </div>`;
+      }).join("");
+      const note = stale
+        ? `<div class="stale-note">${t("cellsStale")} ${fmt(cellMax, 3)} / ${fmt(cellMin, 3)} V</div>`
+        : "";
+      return `<div class="cells-wrap${stale ? " stale" : ""}">
+        <div class="label">${t("cellsLabel")} ${V_MIN.toFixed(2)}–${V_MAX.toFixed(2)} V (LFP)</div>
+        ${note}
+        <div class="cells-grid">${items}</div>
+      </div>`;
+    }
+
+    const MOS_SVG = {
+      chg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+      dis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="14" rx="2"/><path d="M10 3h4"/><path d="M12 11v5"/><path d="M9.5 14.5 12 17l2.5-2.5"/></svg>',
+      pre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c4-2 6-8 8-8s4 6 8 8"/><path d="M12 8V4"/><circle cx="12" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>',
+      heat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 2 5 0 7 2 0 4 2 4 5a4 4 0 0 1-8 0c0-3 2-5 4-5-2-2-2-4 0-7z"/></svg>',
+      par: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="7" height="10" rx="1.5"/><rect x="14" y="7" width="7" height="10" rx="1.5"/><path d="M10 12h4"/></svg>',
+    };
+    const MOS_TIP_KEY = { chg: "mosChg", dis: "mosDis", pre: "mosPre", heat: "mosHeat", par: "mosPar" };
+
+    function mosStrip(p) {
+      const m = p.mos || {};
+      const order = [
+        ["chg", !!m.chg],
+        ["dis", !!m.dis],
+        ["pre", !!m.pre],
+        ["heat", !!m.heat],
+        ["par", !!m.par],
+      ];
+      return `<div class="mos-strip">${order.map(([k, on]) => {
+        const tip = `${t(MOS_TIP_KEY[k])} · ${on ? "ON" : "OFF"}`;
+        return `<span class="mos-ico ${on ? "on" : "off"}" title="${tip}" aria-label="${tip}">${MOS_SVG[k]}</span>`;
+      }).join("")}</div>`;
+    }
+
+    function chgModeClass(c) {
+      if (!c) return "off";
+      if (c.no_battery || c.fault) return "bad";
+      if (c.output_off || !c.on) return "off";
+      if (c.cc) return "cc";
+      if (c.cv || c.fv || c.full) return "cv";
+      return "cc";
+    }
+
+    function syncCurveDraft(c) {
+      if (curveDirty || !c) return;
+      if (c.curve_cc != null) curveDraft.cc = Number(c.curve_cc);
+      if (c.curve_cv != null) curveDraft.cv = Number(c.curve_cv);
+      if (c.curve_fv != null) curveDraft.fv = Number(c.curve_fv);
+      if (c.curve_tc != null) curveDraft.tc = Number(c.curve_tc);
+    }
+
+    function chargerHtml(c) {
+      if (!c) {
+        return `<section class="pack charger absent"><h2>${t("charger")} <span class="model">NPB-1200-48</span></h2><div class="meta">${t("noCan")}</div></section>`;
+      }
+      syncCurveDraft(c);
+      const mode = c.mode || (c.cc ? "CC" : c.cv ? "CV" : c.fv ? "FV" : c.full ? "full" : c.on ? "idle" : "off");
+      const pwr = (c.vout != null && c.iout != null) ? (c.vout * c.iout / 1000) : null;
+      const curve = (c.curve_cc != null || c.curve_cv != null)
+        ? `${fmt(c.curve_cc, 2)} A · ${fmt(c.curve_cv, 2)} V · FV ${fmt(c.curve_fv, 2)} V · TC ${fmt(c.curve_tc, 2)} A`
+        : "—";
+      const on = !!c.on;
+      const cfg = c.curve_cfg != null ? `0x${Number(c.curve_cfg).toString(16).padStart(4, "0")}` : "—";
+      const sd = settingsDraft;
+      return `<section class="pack charger">
+        <div class="chg-head">
+          <h2 style="margin:0">${t("charger")} <span class="model">${c.model || "NPB-1200-48"}</span></h2>
+          <span class="chg-mode ${chgModeClass(c)}">${mode}${on ? " · ON" : " · OFF"}</span>
+          <div class="chg-btns">
+            <button type="button" class="chg-btn on${on ? " active" : ""}" data-chg="on" title="OPERATION ON">ON</button>
+            <button type="button" class="chg-btn off${!on ? " active" : ""}" data-chg="off" title="OPERATION OFF">OFF</button>
+          </div>
+        </div>
+        <div class="chg-metrics">
+          <div class="chg-big">${fmt(c.vout, 2)}<span> V</span></div>
+          <div class="chg-big">${fmt(c.iout, 2)}<span> A</span></div>
+          <div class="chg-big">${pwr != null ? fmt(pwr, 2) : "—"}<span> kW</span></div>
+        </div>
+        <div class="grid" style="margin-top:1rem">
+          <div><span class="k">AC / T</span><br><span class="v">${fmt(c.vin, 1)} V / ${fmt(c.temp, 1)} °C</span></div>
+          <div><span class="k">${t("activeCurve")}</span><br><span class="v">${curve}</span></div>
+          <div><span class="k">${t("energy")}</span><br><span class="v">${fmt(c.session_kwh, 3)} / ${fmt(c.day_kwh, 3)} kWh</span></div>
+          <div><span class="k">Fault · cfg</span><br><span class="v">0x${Number(c.fault || 0).toString(16).padStart(4, "0")} · ${cfg}</span></div>
+        </div>
+        <div class="curve-box">
+          <div class="label">${t("curveLabel")}</div>
+          <div class="curve-fields">
+            <label>CC A<input id="curveCc" type="number" step="0.1" min="1" max="18" value="${fmt(curveDraft.cc, 2)}"></label>
+            <label>CV V<input id="curveCv" type="number" step="0.1" min="42" max="58" value="${fmt(curveDraft.cv, 2)}"></label>
+            <label>FV V<input id="curveFv" type="number" step="0.1" min="42" max="58" value="${fmt(curveDraft.fv, 2)}"></label>
+            <label>TC A<input id="curveTc" type="number" step="0.1" min="0.5" max="5" value="${fmt(curveDraft.tc, 2)}"></label>
+          </div>
+          <div class="curve-actions">
+            <button type="button" class="chg-btn on" data-chg="curve" title="${t("apply")}">${t("apply")}</button>
+            <button type="button" class="chg-btn" data-chg="lfp" title="18 / 56.0 / 54.4 / 1.8">LFP preset</button>
+          </div>
+          <div class="curve-hint">${t("curveHint")}</div>
+        </div>
+        <div class="guard-box" id="guardBox">
+          <div class="label">${t("automation")}</div>
+          <div class="guard-row">
+            <label class="check"><input id="setSocStop" type="checkbox" ${sd.soc_stop ? "checked" : ""}> ${t("socStop")}</label>
+            <span>${t("at")}</span>
+            <input id="setSocLimit" type="number" min="50" max="100" step="1" value="${Number(sd.soc_limit)}" title="50–100%">
+            <span>%</span>
+          </div>
+          <div class="guard-row">
+            <label class="check"><input id="setBmsGuard" type="checkbox" ${sd.bms_guard ? "checked" : ""}> ${t("bmsGuard")}</label>
+            <span>${t("cellMax")}</span>
+            <input id="setCellMax" type="number" min="3.40" max="3.65" step="0.01" value="${fmt(sd.cell_max, 2)}" title="V/cell">
+            <span>${t("faultHint")}</span>
+          </div>
+          <div class="guard-row">
+            <label class="check"><input id="setSchedule" type="checkbox" ${sd.schedule ? "checked" : ""}> ${t("schedule")}</label>
+            <input id="setSchedOn" type="time" value="${sd.sched_on}" title="ON">
+            <span>→</span>
+            <input id="setSchedOff" type="time" value="${sd.sched_off}" title="OFF">
+          </div>
+          <div class="guard-row">
+            <span>${t("timezone")}</span>
+            <select id="setTimezone">${tzOptionsHtml(sd.timezone)}</select>
+          </div>
+          <div class="curve-actions">
+            <button type="button" class="chg-btn on" data-chg="settings">${t("saveAuto")}</button>
+          </div>
+          <div class="curve-hint">${t("autoHint")} (${sd.timezone || "Europe/Kyiv"})</div>
+        </div>
+      </section>`;
+    }
+
+    function packHtml(p, idx) {
+      if (!p || !p.present) {
+        return `<section class="pack absent"><h2>Pack ${idx} <span class="model">(SE-G 5.1 Pro-B)</span></h2><div class="meta">${t("packAbsent")}</div></section>`;
+      }
+      const d = packDerived(p);
+      const imb = d.imbMv != null ? d.imbMv.toFixed(0) + " mV" : "—";
+      const hi = (p.cell_hi_idx != null && p.cell_hi != null)
+        ? `#${p.cell_hi_idx} ${fmt(p.cell_hi, 3)} V`
+        : (d.cellMax != null ? fmt(d.cellMax, 3) + " V" : "—");
+      const lo = (p.cell_lo_idx != null && p.cell_lo != null)
+        ? `#${p.cell_lo_idx} ${fmt(p.cell_lo, 3)} V`
+        : (d.cellMin != null ? fmt(d.cellMin, 3) + " V" : "—");
+      const lim = (p.i_lim_chg != null || p.i_lim_dsg != null)
+        ? `${p.i_lim_chg ?? "—"} / ${p.i_lim_dsg ?? "—"} A`
+        : "—";
+      const energy = (p.energy_chg_kwh != null || p.energy_dsg_kwh != null)
+        ? `+${fmt(p.energy_chg_kwh, 3)} / −${fmt(p.energy_dsg_kwh, 3)} kWh`
+        : "—";
+      const heat = p.heat_temp != null ? fmt(p.heat_temp, 1) + " °C" : "n/a";
+      const uLabel = d.voltageEst ? "UΣ cells / I pack" : "U / I pack";
+      // ESP: + = заряд, − = розряд. I — шунт цього pack, не сума банки / не NPB.
+      let iDir = "";
+      if (p.current != null) {
+        if (p.current > 0.05) iDir = " · chg";
+        else if (p.current < -0.05) iDir = " · dsg";
+      }
+      const uVal = `${fmt(d.voltage, 1)} V / ${fmt(p.current, 1)} A${iDir}`;
+      const vals = cellList(p.cells);
+      const gridMax = vals.length ? Math.max(...vals) : null;
+      const gridMin = vals.length ? Math.min(...vals) : null;
+      const cellsStale = (d.cellMax != null && gridMax != null && Math.abs(gridMax - d.cellMax) > 0.02)
+        || (d.cellMin != null && gridMin != null && Math.abs(gridMin - d.cellMin) > 0.02);
+      const notes = [];
+      if (d.voltageEst) notes.push(t("uFromCells"));
+      const mirrored = !!(p.fields_mirrored || p.soc_mirrored);
+      if (mirrored) notes.push(t("mirroredNote"));
+      notes.push("I pack ≠ I NPB у паралелі (струм ділиться між pack)");
+      return `<section class="pack">
+        <h2>Pack ${idx} <span class="model">(SE-G 5.1 Pro-B)</span></h2>
+        <div class="soc">${fmt(p.soc, 1)}<span> % SOC${mirrored ? " · shared" : ""}</span></div>
+        <div class="grid">
+          <div><span class="k">${uLabel}</span><br><span class="v">${uVal}</span></div>
+          <div><span class="k">SOH · Cycles</span><br><span class="v">${fmt(p.soh, 1)} % · ${p.cycles ?? "—"}</span></div>
+          <div><span class="k">Mode</span><br><span class="v">${p.mode || "—"}</span></div>
+          <div><span class="k">Fault</span><br><span class="v">${p.fault || "—"}</span></div>
+          <div><span class="k">Temp / Heat</span><br><span class="v">${fmt(p.temp_max, 1)} / ${fmt(p.temp_min, 1)} °C · ${heat}</span></div>
+          <div><span class="k">MOS °C · imb</span><br><span class="v">${fmt(p.mos_temp, 1)} °C · ${imb}</span></div>
+          <div><span class="k">I lim chg / dsg</span><br><span class="v">${lim}</span></div>
+          <div><span class="k">Hi / Lo cell</span><br><span class="v">${hi} / ${lo}</span></div>
+          <div><span class="k">Energy ±</span><br><span class="v">${energy}</span></div>
+          <div class="span2"><span class="k">MOS</span>${mosStrip(p)}</div>
+        </div>
+        ${cellsHtml(p.cells, d.cellMax, d.cellMin, p.bal_bits, cellsStale)}
+        <div class="meta">${[p.sn, p.fw, p.hw, ...notes].filter(Boolean).join(" · ")}</div>
+      </section>`;
+    }
+
+    function render(snap) {
+      window.__lastSnap = snap;
+      const online = !!(snap && snap.online);
+      link.className = "status" + (online ? " online" : "");
+      const age = snap && snap.age_sec != null ? ` · ${snap.age_sec}${t("ago")}` : "";
+      link.innerHTML = `<span class="dot"></span>${online ? t("online") : t("offline")}${age}`;
+      syncSettingsDraft(snap);
+
+      const data = snap && snap.data;
+      if (!data) {
+        root.className = "empty";
+        root.textContent = t("noData");
+        return;
+      }
+      root.className = "layout";
+      const packs = data.packs || [];
+      const packsHtml = `<div class="packs">${packHtml(packs[0], 1)}${packHtml(packs[1], 2)}</div>`;
+      const ae = document.activeElement;
+      const aeId = ae && ae.id ? String(ae.id) : "";
+      const editingForm = aeId.startsWith("curve") || aeId.startsWith("set") || settingsDirty || curveDirty;
+      if (editingForm) {
+        const packsEl = root.querySelector(".packs");
+        if (packsEl) packsEl.outerHTML = packsHtml;
+        else root.innerHTML = chargerHtml(data.charger) + packsHtml;
+      } else {
+        root.innerHTML = chargerHtml(data.charger) + packsHtml;
+      }
+    }
+
+    async function refreshOnce() {
+      const btn = document.getElementById("btnRefresh");
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetch("/api/status", { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        render(await r.json());
+      } catch (e) {
+        console.warn(e);
+        link.className = "status";
+        link.innerHTML = `<span class="dot"></span>${t("refreshFail")}`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function connect() {
+      const es = new EventSource("/api/stream");
+      es.onmessage = (ev) => {
+        try { render(JSON.parse(ev.data)); } catch (e) { console.warn(e); }
+      };
+      es.onerror = () => {
+        link.className = "status";
+        link.innerHTML = `<span class="dot"></span>${t("sseReconnect")}`;
+      };
+    }
+    document.getElementById("btnRefresh").addEventListener("click", refreshOnce);
+    document.getElementById("langUk")?.addEventListener("click", () => setLang("uk"));
+    document.getElementById("langEn")?.addEventListener("click", () => setLang("en"));
+    applyChrome();
+    function readSettingsFromDom() {
+      const socStop = document.getElementById("setSocStop");
+      const socLimit = document.getElementById("setSocLimit");
+      const bmsGuard = document.getElementById("setBmsGuard");
+      const cellMax = document.getElementById("setCellMax");
+      const schedule = document.getElementById("setSchedule");
+      const schedOn = document.getElementById("setSchedOn");
+      const schedOff = document.getElementById("setSchedOff");
+      const timezone = document.getElementById("setTimezone");
+      if (socStop) settingsDraft.soc_stop = !!socStop.checked;
+      if (socLimit) settingsDraft.soc_limit = Number(socLimit.value);
+      if (bmsGuard) settingsDraft.bms_guard = !!bmsGuard.checked;
+      if (cellMax) settingsDraft.cell_max = Number(cellMax.value);
+      if (schedule) settingsDraft.schedule = !!schedule.checked;
+      if (schedOn) settingsDraft.sched_on = schedOn.value || "23:00";
+      if (schedOff) settingsDraft.sched_off = schedOff.value || "07:00";
+      if (timezone) settingsDraft.timezone = timezone.value || "Europe/Kyiv";
+    }
+
+    root.addEventListener("input", (ev) => {
+      const t = ev.target;
+      if (!t || !t.id) return;
+      const id = String(t.id);
+      if (id.startsWith("curve")) {
+        curveDirty = true;
+        const cc = document.getElementById("curveCc");
+        const cv = document.getElementById("curveCv");
+        const fv = document.getElementById("curveFv");
+        const tc = document.getElementById("curveTc");
+        if (cc) curveDraft.cc = Number(cc.value);
+        if (cv) curveDraft.cv = Number(cv.value);
+        if (fv) curveDraft.fv = Number(fv.value);
+        if (tc) curveDraft.tc = Number(tc.value);
+      } else if (id.startsWith("set")) {
+        settingsDirty = true;
+        readSettingsFromDom();
+      }
+    });
+    root.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (!t || !t.id || !String(t.id).startsWith("set")) return;
+      settingsDirty = true;
+      readSettingsFromDom();
+    });
+    root.addEventListener("click", async (ev) => {
+      const btn = ev.target.closest("[data-chg]");
+      if (!btn) return;
+      const op = btn.getAttribute("data-chg");
+      btn.disabled = true;
+      try {
+        if (op === "settings") {
+          readSettingsFromDom();
+          const lim = Number(settingsDraft.soc_limit);
+          if (!Number.isFinite(lim) || lim < 50 || lim > 100) {
+            link.className = "status";
+            link.innerHTML = `<span class="dot"></span>${t("socRange")}`;
+            return;
+          }
+          settingsDraft.soc_limit = Math.round(lim);
+          const r = await fetch("/api/charger/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(settingsDraft),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error(j.error || t("settingsFail") || ("HTTP " + r.status));
+          if (j.settings) settingsDraft = { ...settingsDraft, ...j.settings };
+          settingsDirty = false;
+          if (window.__lastSnap) {
+            window.__lastSnap.settings = { ...(window.__lastSnap.settings || {}), ...settingsDraft };
+            render(window.__lastSnap);
+          }
+          return;
+        }
+        let body = { op };
+        if (op === "lfp") {
+          curveDraft = { ...LFP_CURVE };
+          curveDirty = false;
+          body = { op: "curve", ...LFP_CURVE };
+        } else if (op === "curve") {
+          const cc = Number(document.getElementById("curveCc")?.value);
+          const cv = Number(document.getElementById("curveCv")?.value);
+          const fv = Number(document.getElementById("curveFv")?.value);
+          const tc = Number(document.getElementById("curveTc")?.value);
+          body = { op: "curve", cc, cv, fv, tc };
+        }
+        const r = await fetch("/api/charger", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error || ("HTTP " + r.status));
+        if (op === "curve" || op === "lfp") curveDirty = false;
+      } catch (e) {
+        console.warn(e);
+        link.className = "status";
+        link.innerHTML = `<span class="dot"></span>${t("cmdFail")}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    connect();
+  </script>
+</body>
+</html>
