@@ -1,42 +1,43 @@
 # Changelog
 
-Усі помітні зміни проєкту **DeyeReader** фіксуються тут.
+All notable changes to **DeyeReader** are documented in this file.
 
-Формат наближений до [Keep a Changelog](https://keepachangelog.com/uk/1.1.0/).  
-Версії — [Semantic Versioning](https://semver.org/lang/uk/): `MAJOR.MINOR.PATCH`.
+Format inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).  
+Versioning follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
-English: [CHANGELOG.en.md](CHANGELOG.en.md)
+Українською: [CHANGELOG.uk.md](CHANGELOG.uk.md)
 
 ---
 
 ## [1.0.0] — 2026-12-15
 
-Базова модель контролера: dual MCP, InterCAN + NPB, MQTT-дашборд, документація й корпус.
+Base controller model: dual MCP, InterCAN + NPB, MQTT dashboard, docs, and enclosure.
 
 ### Added
 
-- Прошивка ESP32-S3 (N16R8): два MCP2515 на спільному SPI
-  - **MCP1 CS10** — InterCAN 250 kbit/s (RJ45 піни 1/2)
-  - **MCP2 CS9** — NPB-1200 250 kbit/s (CN71), окрема шина
-  - кварц модулів **8 MHz**; CS8 утримується HIGH
-- Декод InterCAN: U/I, SOC/SOH, temps, MOS, mode/fault/cycles/balance, energy kWh, лічильники захистів, FW/SN/HW
-- Підтримка до **2 packs**; адресація з кадрів base `0x150` (без хибного перемикання від `0x110`)
-- Wake комірок `0x18A2FF80` (`00`…`03`) → **C01…C16**; відсікання службових mid-кадрів
-- Знак струму для UI/MQTT: **+ = заряд**, **− = розряд** (інверсія сирого InterCAN)
-- MQTT: `deye/battery/status`, `deye/charger/cmd`, `deye/charger/settings`
-- Керування NPB (poll + ON/OFF / крива) і **guards** без «магічного» auto-charge
+- ESP32-S3 (N16R8) firmware with two MCP2515 on shared SPI
+  - **MCP1 CS10** — InterCAN 250 kbit/s (RJ45 pins 1/2)
+  - **MCP2 CS9** — NPB-1200 250 kbit/s (CN71), separate bus
+  - modules use **8 MHz** crystal; CS8 held HIGH
+- InterCAN decode: U/I, SOC/SOH, temps, MOS, mode/fault/cycles/balance, energy kWh, protection counters, FW/SN/HW
+- Up to **2 packs**; addressing learned from base `0x150` only (no false flip from `0x110`)
+- Cell wake `0x18A2FF80` (`00`…`03`) → **C01…C16**; service mid-frames ignored
+- UI/MQTT current sign: **+ = charge**, **− = discharge** (inverted from raw InterCAN)
+- MQTT topics: `deye/battery/status`, `deye/charger/cmd`, `deye/charger/settings`
+- NPB control (poll + ON/OFF / curve) and **guards** without magic auto-charge
 - Dashboard (`dashboard/`): FastAPI + MQTT → UI :8788
-- Документація UA/EN: install v1.0.0, hardware, intercan, mqtt, case
-- Схема підключення [`docs/ref/wiring.svg`](docs/ref/wiring.svg)
-- Корпус для 3D-друку [`case/`](case/) (STL / 3MF / SolidCraft `.sc`)
-- `secrets.h.example`, `.gitignore` без секретів і артефактів `.pio`
+- Docs UA/EN: install v1.0.0, hardware, intercan, mqtt, case
+- Wiring diagram [`docs/ref/wiring.svg`](docs/ref/wiring.svg)
+- 3D enclosure [`case/`](case/) (STL / 3MF / SolidCraft `.sc`)
+- `secrets.h.example`, `.gitignore` excluding secrets and `.pio` artifacts
 
 ### Notes
 
-- **PCS CAN 500k** — поза scope; окремий проєкт `DeyePcsReader`
-- Upload-порт за замовчуванням у docs: **COM8** (`CDC_ON_BOOT=0`)
+- **PCS CAN 500k** is out of scope — sibling project `DeyePcsReader`
+- Default upload port in docs: **COM8** (`CDC_ON_BOOT=0`)
 
 ---
 
 ## Unreleased
 
+_Post-1.0.0 changes will be listed here before the next tag._

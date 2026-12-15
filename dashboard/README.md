@@ -2,7 +2,7 @@
 
 MQTT → FastAPI → браузер.
 
-Повна установка системи: [../docs/uk/install.md](../docs/uk/install.md) (EN: [../docs/en/install.md](../docs/en/install.md)).
+Full install: [../docs/en/install.md](../docs/en/install.md) · UK: [../docs/uk/install.md](../docs/uk/install.md).
 
 ```bash
 cd ~/deye-dashboard

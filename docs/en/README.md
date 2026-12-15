@@ -1,7 +1,7 @@
 # DeyeReader documentation (English)
 
 ESP32-S3 + dual MCP2515: **InterCAN** (battery) and **NPB** (charger), MQTT dashboard.  
-Release: **[1.0.0](../../CHANGELOG.en.md)** — see [CHANGELOG.en.md](../../CHANGELOG.en.md).
+Release: **[1.0.0](../../CHANGELOG.md)** — see [CHANGELOG.md](../../CHANGELOG.md) · [UK](../../CHANGELOG.uk.md).
 
 | Document | Contents |
 |----------|----------|

@@ -1,7 +1,7 @@
 # Документація DeyeReader (українською)
 
 ESP32-S3 + два MCP2515: **InterCAN** (батарея) і **NPB** (зарядка), MQTT-дашборд.  
-Реліз: **[1.0.0](../../CHANGELOG.md)** — зміни версій у [CHANGELOG.md](../../CHANGELOG.md).
+Реліз: **[1.0.0](../../CHANGELOG.uk.md)** — зміни версій у [CHANGELOG.uk.md](../../CHANGELOG.uk.md) · [EN](../../CHANGELOG.md).
 
 | Документ | Зміст |
 |----------|--------|
